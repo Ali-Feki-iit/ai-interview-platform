@@ -1,5 +1,7 @@
-from fastapi import APIRouter, UploadFile, File
+from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
+from sqlalchemy.orm import Session
 
+from app.database.db import get_db
 from app.utils.file_utils import save_pdf_file
 from app.services.pdf_service import extract_text_from_pdf
 from app.services.cv_service import analyze_cv
@@ -7,6 +9,7 @@ from app.services.subject_service import analyze_subject
 from app.services.matching_service import match_cv_subject
 from app.services.question_service import generate_questions
 from app.services.report_service import generate_recruiter_report
+from app.services.application_service import save_interview_application
 
 
 router = APIRouter(
@@ -18,41 +21,77 @@ router = APIRouter(
 @router.post("/prepare")
 async def prepare_interview(
     cv_file: UploadFile = File(...),
-    subject_file: UploadFile = File(...)
+    subject_file: UploadFile = File(...),
+    db: Session = Depends(get_db)
 ):
-    cv_path = save_pdf_file(cv_file)
-    subject_path = save_pdf_file(subject_file)
+    try:
+        cv_path = save_pdf_file(cv_file)
+        subject_path = save_pdf_file(subject_file)
 
-    cv_text = extract_text_from_pdf(cv_path)
-    subject_text = extract_text_from_pdf(subject_path)
+        cv_text = extract_text_from_pdf(cv_path)
+        subject_text = extract_text_from_pdf(subject_path)
 
-    cv_analysis = analyze_cv(cv_text)
-    subject_analysis = analyze_subject(subject_text)
+        if not cv_text or len(cv_text.strip()) < 50:
+            raise HTTPException(
+                status_code=400,
+                detail="Le texte extrait du CV est vide ou insuffisant."
+            )
 
-    matching = match_cv_subject(
-        cv_analysis=cv_analysis,
-        subject_analysis=subject_analysis
-    )
+        if not subject_text or len(subject_text.strip()) < 50:
+            raise HTTPException(
+                status_code=400,
+                detail="Le texte extrait du sujet est vide ou insuffisant."
+            )
 
-    questions = generate_questions(
-        cv_analysis=cv_analysis,
-        subject_analysis=subject_analysis,
-        match_result=matching
-    )
-    report = generate_recruiter_report(
-    cv_analysis=cv_analysis,
-    subject_analysis=subject_analysis,
-    matching=matching,
-    questions=questions
-)
+        cv_analysis = analyze_cv(cv_text)
+        subject_analysis = analyze_subject(subject_text)
 
-    return {
-        "status": "success",
-        "cv_filename": cv_file.filename,
-        "subject_filename": subject_file.filename,
-        "cv_analysis": cv_analysis,
-        "subject_analysis": subject_analysis,
-        "matching": matching,
-        "questions": questions,
-        "report": report
-    }
+        matching = match_cv_subject(
+            cv_analysis=cv_analysis,
+            subject_analysis=subject_analysis
+        )
+
+        questions = generate_questions(
+            cv_analysis=cv_analysis,
+            subject_analysis=subject_analysis,
+            match_result=matching
+        )
+
+        report = generate_recruiter_report(
+            cv_analysis=cv_analysis,
+            subject_analysis=subject_analysis,
+            matching=matching,
+            questions=questions
+        )
+
+        saved_application = save_interview_application(
+            db=db,
+            cv_filename=cv_file.filename,
+            subject_filename=subject_file.filename,
+            cv_analysis=cv_analysis,
+            subject_analysis=subject_analysis,
+            matching=matching,
+            questions=questions,
+            report=report
+        )
+
+        return {
+            "status": "success",
+            "application_id": saved_application.id,
+            "cv_filename": cv_file.filename,
+            "subject_filename": subject_file.filename,
+            "cv_analysis": cv_analysis,
+            "subject_analysis": subject_analysis,
+            "matching": matching,
+            "questions": questions,
+            "report": report
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Erreur pendant la préparation de l'entretien : {str(e)}"
+        )

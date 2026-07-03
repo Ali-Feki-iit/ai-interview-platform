@@ -1,13 +1,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.interview_routes import router as interview_router
-
+from app.database.db import init_db
 from app.core.config import settings, validate_settings
 
 from app.api.v1.cv_routes import router as cv_router
 from app.api.v1.subject_routes import router as subject_router
 from app.api.v1.matching_routes import router as matching_router
 from app.api.v1.question_routes import router as question_router
+from app.api.v1.application_routes import router as application_router
 
 
 validate_settings()
@@ -57,5 +58,9 @@ app.include_router(
 )
 app.include_router(
     interview_router,
+    prefix="/api/v1"
+)
+app.include_router(
+    application_router,
     prefix="/api/v1"
 )

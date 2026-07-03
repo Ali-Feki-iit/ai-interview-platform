@@ -31,6 +31,7 @@ class Settings:
     # Security
     MAX_FILE_SIZE_MB: int = 10
     ALLOWED_EXTENSIONS: set[str] = {".pdf"}
+    DATABASE_URL: str | None = os.getenv("DATABASE_URL")
 
 
 settings = Settings()
