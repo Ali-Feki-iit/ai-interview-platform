@@ -10,6 +10,7 @@ from app.services.matching_service import match_cv_subject
 from app.services.question_service import generate_questions
 from app.services.report_service import generate_recruiter_report
 from app.services.application_service import save_interview_application
+from app.services.document_type_service import classify_document_type
 
 
 router = APIRouter(
@@ -41,6 +42,32 @@ async def prepare_interview(
             raise HTTPException(
                 status_code=400,
                 detail="Le texte extrait du sujet est vide ou insuffisant."
+            )
+
+        # Vérification intelligente du type des documents
+        cv_document_type = classify_document_type(cv_text)
+        subject_document_type = classify_document_type(subject_text)
+
+        if cv_document_type.get("document_type") != "cv":
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": "Le fichier inséré dans le champ CV ne semble pas être un CV.",
+                    "detected_type": cv_document_type.get("document_type"),
+                    "confidence": cv_document_type.get("confidence"),
+                    "reason": cv_document_type.get("reason")
+                }
+            )
+
+        if subject_document_type.get("document_type") != "internship_subject":
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": "Le fichier inséré dans le champ Sujet ne semble pas être un sujet de stage.",
+                    "detected_type": subject_document_type.get("document_type"),
+                    "confidence": subject_document_type.get("confidence"),
+                    "reason": subject_document_type.get("reason")
+                }
             )
 
         cv_analysis = analyze_cv(cv_text)
