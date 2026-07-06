@@ -2,8 +2,11 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
-# Load .env file
-load_dotenv()
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+ENV_PATH = BASE_DIR / ".env"
+
+load_dotenv(dotenv_path=ENV_PATH, override=True)
 
 
 class Settings:
@@ -23,15 +26,23 @@ class Settings:
         "llama-3.3-70b-versatile"
     )
 
+    # Database
+    DATABASE_URL: str | None = os.getenv("DATABASE_URL")
+
+    # JWT Security
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "dev_secret_key")
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(
+        os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440")
+    )
+
     # Files
-    BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent
     UPLOAD_FOLDER: str = os.getenv("UPLOAD_FOLDER", "uploads")
     UPLOAD_PATH: Path = BASE_DIR / UPLOAD_FOLDER
 
-    # Security
+    # Upload security
     MAX_FILE_SIZE_MB: int = 10
     ALLOWED_EXTENSIONS: set[str] = {".pdf"}
-    DATABASE_URL: str | None = os.getenv("DATABASE_URL")
 
 
 settings = Settings()
@@ -44,7 +55,12 @@ def validate_settings() -> None:
 
     if not settings.GROQ_API_KEY:
         raise RuntimeError(
-            "GROQ_API_KEY is missing. Please add it to your .env file."
+            f"GROQ_API_KEY is missing. Checked .env path: {ENV_PATH}"
+        )
+
+    if not settings.DATABASE_URL:
+        raise RuntimeError(
+            f"DATABASE_URL is missing. Checked .env path: {ENV_PATH}"
         )
 
     settings.UPLOAD_PATH.mkdir(
