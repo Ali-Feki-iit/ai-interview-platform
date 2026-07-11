@@ -5,7 +5,11 @@ from sqlalchemy.orm import Session
 from app.database.db import get_db
 from app.models.admin import Admin
 from app.models.recruiter import Recruiter
+from app.models.candidate import Candidate
+from app.models.interview_application import InterviewApplication
 from app.services.auth_dependency import get_current_admin
+from app.services.security_service import hash_password
+from app.models.subject import Subject
 from app.services.security_service import hash_password
 
 
@@ -20,6 +24,29 @@ class CreateRecruiterRequest(BaseModel):
     email: str
     password: str
     company: str
+
+
+@router.get("/recruiters")
+def list_recruiters(
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin)
+):
+    recruiters = db.query(Recruiter).order_by(Recruiter.id.desc()).all()
+
+    return {
+        "status": "success",
+        "count": len(recruiters),
+        "recruiters": [
+            {
+                "id": recruiter.id,
+                "full_name": recruiter.full_name,
+                "email": recruiter.email,
+                "company": recruiter.company,
+                "is_active": recruiter.is_active
+            }
+            for recruiter in recruiters
+        ]
+    }
 
 
 @router.post("/recruiters")
@@ -65,25 +92,54 @@ def create_recruiter(
     }
 
 
-@router.get("/recruiters")
-def list_recruiters(
+@router.get("/candidates")
+def list_candidates(
     db: Session = Depends(get_db),
     current_admin: Admin = Depends(get_current_admin)
 ):
-    recruiters = db.query(Recruiter).order_by(Recruiter.id.desc()).all()
+    candidates = db.query(Candidate).order_by(Candidate.id.desc()).all()
 
     return {
         "status": "success",
-        "count": len(recruiters),
-        "recruiters": [
+        "count": len(candidates),
+        "candidates": [
             {
-                "id": recruiter.id,
-                "full_name": recruiter.full_name,
-                "email": recruiter.email,
-                "company": recruiter.company,
-                "is_active": recruiter.is_active
+                "id": candidate.id,
+                "full_name": candidate.full_name,
+                "email": candidate.email,
+                "phone": candidate.phone,
+                "is_active": candidate.is_active
             }
-            for recruiter in recruiters
+            for candidate in candidates
+        ]
+    }
+
+
+@router.get("/subjects")
+def list_existing_subjects(
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin)
+):
+    subjects = (
+        db.query(Subject)
+        .order_by(Subject.created_at.desc())
+        .all()
+    )
+
+    return {
+        "status": "success",
+        "count": len(subjects),
+        "subjects": [
+            {
+                "id": subject.id,
+                "recruiter_id": subject.recruiter_id,
+                "subject_title": subject.title,
+                "description": subject.description,
+                "subject_filename": subject.subject_filename,
+                "is_active": subject.is_active,
+                "created_at": subject.created_at
+            }
+            for subject in subjects
         ]
     }
 

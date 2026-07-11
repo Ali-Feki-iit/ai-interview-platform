@@ -13,6 +13,7 @@ from app.api.v1.application_routes import router as application_router
 from app.api.v1.session_routes import router as session_router
 from app.api.v1.auth_routes import router as auth_router
 from app.api.v1.admin_routes import router as admin_router
+from app.api.v1.recruiter_routes import router as recruiter_router
 
 
 validate_settings()
@@ -58,3 +59,4 @@ app.include_router(session_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
 app.include_router(candidate_router, prefix="/api/v1")
+app.include_router(recruiter_router, prefix="/api/v1")
