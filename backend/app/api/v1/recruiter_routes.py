@@ -7,6 +7,7 @@ from app.models.subject import Subject
 from app.services.auth_dependency import get_current_recruiter
 from app.services.file_text_service import extract_text_from_subject_file
 from app.services.recruiter_subject_service import analyze_recruiter_subject
+from app.models.interview_application import InterviewApplication
 
 
 router = APIRouter(
@@ -116,4 +117,82 @@ def disable_my_subject(
         "status": "success",
         "message": "Subject disabled successfully",
         "subject_id": subject.id
+    }
+@router.get("/applications")
+def list_my_applications(
+    db: Session = Depends(get_db),
+    current_recruiter: Recruiter = Depends(get_current_recruiter)
+):
+    applications = (
+        db.query(InterviewApplication)
+        .filter(
+            InterviewApplication.recruiter_id == current_recruiter.id,
+            InterviewApplication.mode == "official"
+        )
+        .order_by(InterviewApplication.created_at.desc())
+        .all()
+    )
+
+    return {
+        "status": "success",
+        "count": len(applications),
+        "applications": [
+            {
+                "id": application.id,
+                "candidate_id": application.candidate_id,
+                "candidate_name": application.candidate_name,
+                "candidate_email": application.candidate_email,
+                "subject_id": application.subject_id,
+                "subject_title": application.subject_title,
+                "match_score": application.match_score,
+                "compatibility_level": application.compatibility_level,
+                "mode": application.mode,
+                "created_at": application.created_at
+            }
+            for application in applications
+        ]
+    }
+
+
+@router.get("/applications/{application_id}")
+def get_my_application_detail(
+    application_id: int,
+    db: Session = Depends(get_db),
+    current_recruiter: Recruiter = Depends(get_current_recruiter)
+):
+    application = (
+        db.query(InterviewApplication)
+        .filter(
+            InterviewApplication.id == application_id,
+            InterviewApplication.recruiter_id == current_recruiter.id,
+            InterviewApplication.mode == "official"
+        )
+        .first()
+    )
+
+    if not application:
+        raise HTTPException(
+            status_code=404,
+            detail="Application not found"
+        )
+
+    return {
+        "status": "success",
+        "application": {
+            "id": application.id,
+            "candidate_id": application.candidate_id,
+            "candidate_name": application.candidate_name,
+            "candidate_email": application.candidate_email,
+            "subject_id": application.subject_id,
+            "subject_title": application.subject_title,
+            "match_score": application.match_score,
+            "compatibility_level": application.compatibility_level,
+            "mode": application.mode,
+            "cv_analysis": application.cv_analysis,
+            "subject_analysis": application.subject_analysis,
+            "matching": application.matching,
+            "questions": application.questions,
+            "report": application.report,
+            "created_at": application.created_at
+        }
     }
