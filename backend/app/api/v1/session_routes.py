@@ -13,6 +13,7 @@ from app.services.session_service import (
     get_current_question,
     save_candidate_answer,
     get_session_answers,
+    get_interview_result,
 )
 
 
@@ -221,4 +222,26 @@ def list_answers(
             }
             for answer in answers
         ],
+    }
+
+
+@router.get("/{session_id}/result")
+def session_result(
+    session_id: int,
+    db: Session = Depends(get_db),
+    current_candidate: Candidate = Depends(get_current_candidate)
+):
+    get_candidate_session(db, session_id, current_candidate)
+
+    result = get_interview_result(db, session_id)
+
+    if not result:
+        raise HTTPException(
+            status_code=404,
+            detail="Session result not found"
+        )
+
+    return {
+        "status": "success",
+        "data": result
     }

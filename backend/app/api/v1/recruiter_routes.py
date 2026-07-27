@@ -2,12 +2,16 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from app.database.db import get_db
+
 from app.models.recruiter import Recruiter
 from app.models.subject import Subject
+from app.models.interview_application import InterviewApplication
+from app.models.interview_session import InterviewSession
+
 from app.services.auth_dependency import get_current_recruiter
 from app.services.file_text_service import extract_text_from_subject_file
 from app.services.recruiter_subject_service import analyze_recruiter_subject
-from app.models.interview_application import InterviewApplication
+from app.services.session_service import get_interview_result
 
 
 router = APIRouter(
@@ -118,6 +122,8 @@ def disable_my_subject(
         "message": "Subject disabled successfully",
         "subject_id": subject.id
     }
+
+
 @router.get("/applications")
 def list_my_applications(
     db: Session = Depends(get_db),
@@ -176,6 +182,21 @@ def get_my_application_detail(
             detail="Application not found"
         )
 
+    latest_session = (
+        db.query(InterviewSession)
+        .filter(InterviewSession.application_id == application.id)
+        .order_by(InterviewSession.id.desc())
+        .first()
+    )
+
+    interview_result = None
+
+    if latest_session:
+        interview_result = get_interview_result(
+            db=db,
+            session_id=latest_session.id
+        )
+
     return {
         "status": "success",
         "application": {
@@ -188,11 +209,23 @@ def get_my_application_detail(
             "match_score": application.match_score,
             "compatibility_level": application.compatibility_level,
             "mode": application.mode,
+
             "cv_analysis": application.cv_analysis,
             "subject_analysis": application.subject_analysis,
             "matching": application.matching,
             "questions": application.questions,
             "report": application.report,
-            "created_at": application.created_at
+
+            "created_at": application.created_at,
+
+            "latest_session": {
+                "id": latest_session.id,
+                "status": latest_session.status,
+                "current_question_index": latest_session.current_question_index,
+                "started_at": latest_session.started_at,
+                "finished_at": latest_session.finished_at,
+            } if latest_session else None,
+
+            "interview_result": interview_result
         }
     }
