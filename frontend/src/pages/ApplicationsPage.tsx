@@ -4,11 +4,14 @@ import { api } from "../api/api"
 
 type ApplicationItem = {
   id: number
+  candidate_id: number | null
   candidate_name: string | null
   candidate_email: string | null
+  subject_id: number | null
   subject_title: string | null
   match_score: number | null
   compatibility_level: string | null
+  mode: string
   created_at: string | null
 }
 
@@ -23,7 +26,7 @@ function ApplicationsPage() {
         setLoading(true)
         setError("")
 
-        const response = await api.get("/applications/")
+        const response = await api.get("/recruiter/applications")
         const data = response.data?.applications
 
         if (Array.isArray(data)) {
@@ -40,7 +43,7 @@ function ApplicationsPage() {
           setError(detail.message || JSON.stringify(detail))
         } else {
           setError(
-            "Impossible de charger l’historique. Vérifiez que le backend est lancé."
+            "Impossible de charger les candidatures reçues. Vérifiez que le backend est lancé."
           )
         }
       } finally {
@@ -65,19 +68,19 @@ function ApplicationsPage() {
       <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">
-            Historique des candidatures
+            Candidatures reçues
           </h1>
 
           <p className="mt-2 text-slate-600">
-            Liste des analyses sauvegardées dans PostgreSQL.
+            Liste des candidatures officielles liées à vos sujets publiés.
           </p>
         </div>
 
         <Link
-          to="/"
+          to="/recruiter/dashboard"
           className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          Nouvelle analyse
+          Mes sujets
         </Link>
       </div>
 
@@ -95,14 +98,14 @@ function ApplicationsPage() {
 
       {!loading && !error && applications.length === 0 && (
         <div className="rounded-2xl bg-white p-8 text-slate-700 shadow">
-          Aucune candidature trouvée.
+          Aucune candidature officielle reçue pour le moment.
         </div>
       )}
 
       {!loading && !error && applications.length > 0 && (
         <div className="rounded-2xl bg-white p-6 shadow">
           <p className="mb-4 text-sm font-semibold text-slate-700">
-            Nombre de candidatures : {applications.length}
+            Nombre de candidatures reçues : {applications.length}
           </p>
 
           <div className="overflow-x-auto">
@@ -115,6 +118,7 @@ function ApplicationsPage() {
                   <th className="px-4 py-3">Sujet</th>
                   <th className="px-4 py-3">Score</th>
                   <th className="px-4 py-3">Compatibilité</th>
+                  <th className="px-4 py-3">Mode</th>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Action</th>
                 </tr>
@@ -150,6 +154,12 @@ function ApplicationsPage() {
 
                     <td className="px-4 py-3 text-slate-600">
                       {application.compatibility_level || "Non spécifié"}
+                    </td>
+
+                    <td className="px-4 py-3">
+                      <span className="rounded-full bg-green-100 px-3 py-1 font-semibold text-green-700">
+                        {application.mode}
+                      </span>
                     </td>
 
                     <td className="px-4 py-3 text-slate-500">

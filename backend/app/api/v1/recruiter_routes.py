@@ -12,6 +12,11 @@ from app.services.auth_dependency import get_current_recruiter
 from app.services.file_text_service import extract_text_from_subject_file
 from app.services.recruiter_subject_service import analyze_recruiter_subject
 from app.services.session_service import get_interview_result
+from app.services.security_alert_service import (
+    compute_surveillance_summary,
+    get_application_security_alerts,
+    serialize_security_alert,
+)
 
 
 router = APIRouter(
@@ -197,6 +202,15 @@ def get_my_application_detail(
             session_id=latest_session.id
         )
 
+    security_alerts = get_application_security_alerts(
+        db=db,
+        application_id=application.id
+    )
+
+    surveillance_summary = compute_surveillance_summary(
+        security_alerts
+    )
+
     return {
         "status": "success",
         "application": {
@@ -226,6 +240,13 @@ def get_my_application_detail(
                 "finished_at": latest_session.finished_at,
             } if latest_session else None,
 
-            "interview_result": interview_result
+            "interview_result": interview_result,
+
+            "security_alerts": [
+                serialize_security_alert(alert)
+                for alert in security_alerts
+            ],
+
+            "surveillance_summary": surveillance_summary
         }
     }

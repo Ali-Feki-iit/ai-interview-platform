@@ -224,8 +224,10 @@ def apply_to_official_subject(
                 match_result=matching
             )
         except RateLimitError:
-            questions = {}
-            interview_allowed = False
+            raise HTTPException(
+                status_code=429,
+                detail="Limite Groq atteinte pendant la génération des questions. Réessayez dans quelques secondes."
+            )
 
         try:
             report = generate_recruiter_report(
